@@ -515,10 +515,18 @@ export default function VentaDetailPage() {
             <Button
               variant="outline"
               onClick={() =>
-                descargarPdf(
-                  `/ventas/${venta.id}/pdf`,
-                  `presupuesto-${venta.numero}.pdf`,
-                )
+                // El borrador se imprime como ticket interno, que es el formato
+                // que se usa en el mostrador. Una vez confirmada, la venta ya se
+                // imprime como presupuesto.
+                isDraft
+                  ? descargarPdf(
+                      `/ventas/${venta.id}/ticket/pdf`,
+                      `ticket-venta-${venta.numero}.pdf`,
+                    )
+                  : descargarPdf(
+                      `/ventas/${venta.id}/pdf`,
+                      `presupuesto-${venta.numero}.pdf`,
+                    )
               }
             >
               <Printer className="mr-2 h-4 w-4" />
