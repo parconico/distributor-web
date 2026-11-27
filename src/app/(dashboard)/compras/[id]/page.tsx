@@ -129,6 +129,49 @@ export default function CompraDetailPage() {
       setGuardandoIIBB(false);
     }
   };
+  // Descuento y percepcion de IVA, editables mientras siga en borrador.
+  const [descuento, setDescuento] = useState("0");
+  const [percepcionIva, setPercepcionIva] = useState("0");
+  const [guardandoAjustes, setGuardandoAjustes] = useState(false);
+
+  useEffect(() => {
+    if (compra) {
+      setDescuento(String(compra.descuento ?? 0));
+      setPercepcionIva(String(compra.alicuotaPercepcionIva ?? 0));
+    }
+  }, [compra]);
+
+  const handleGuardarAjustes = async () => {
+    const valores = [Number(descuento), Number(percepcionIva)];
+    if (!compra || valores.some((v) => Number.isNaN(v) || v < 0 || v > 100)) {
+      toast({
+        title: "Error",
+        description: "Los porcentajes deben estar entre 0 y 100",
+        variant: "destructive",
+      });
+      return;
+    }
+    setGuardandoAjustes(true);
+    try {
+      await patch(`/compras/${compra.id}`, {
+        descuento: valores[0],
+        alicuotaPercepcionIva: valores[1],
+      });
+      toast({ title: "Descuento y percepción actualizados" });
+      fetchCompra();
+    } catch (error) {
+      const axiosError = error as AxiosError<{ message: string }>;
+      toast({
+        title: "Error",
+        description:
+          axiosError.response?.data?.message ?? "No se pudieron actualizar",
+        variant: "destructive",
+      });
+    } finally {
+      setGuardandoAjustes(false);
+    }
+  };
+
   const isConfirmada = compra?.estado === EstadoCompra.CONFIRMADA;
   const isRecibida = compra?.estado === EstadoCompra.RECIBIDA;
   const canAnular = isConfirmada || isRecibida;
@@ -582,20 +625,100 @@ export default function CompraDetailPage() {
             </Table>
           </div>
 
-          <div className="mt-4 flex justify-end">
-            <div className="w-64 space-y-2">
+          <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            {isDraft ? (
+              <div className="space-y-3">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="compra-descuento">Descuento %</Label>
+                    <Input
+                      id="compra-descuento"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.01}
+                      value={descuento}
+                      onChange={(e) => setDescuento(e.target.value)}
+                      className="w-full sm:w-32"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Sobre el total de la factura.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="compra-percepcion-iva">Perc. IVA %</Label>
+                    <Input
+                      id="compra-percepcion-iva"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.01}
+                      value={percepcionIva}
+                      onChange={(e) => setPercepcionIva(e.target.value)}
+                      className="w-full sm:w-32"
+                    />
+                    <p className="text-xs text-muted-foreground">RG 5329.</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleGuardarAjustes}
+                  disabled={guardandoAjustes}
+                >
+                  {guardandoAjustes && (
+                    <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                  )}
+                  Guardar
+                </Button>
+              </div>
+            ) : (
+              <div />
+            )}
+            <div className="w-full space-y-2 sm:w-72">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
                 <span className="font-medium">
-                  {formatCurrency(compra.subtotal)}
+                  {formatCurrency(
+                    // La API devuelve los importes como texto
+                    Number(compra.subtotal) + Number(compra.montoDescuento),
+                  )}
                 </span>
               </div>
+              {compra.montoDescuento > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Descuento ({compra.descuento}%):
+                    </span>
+                    <span className="font-medium text-green-600">
+                      -{formatCurrency(compra.montoDescuento)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Neto:</span>
+                    <span className="font-medium">
+                      {formatCurrency(compra.subtotal)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total IVA:</span>
                 <span className="font-medium">
                   {formatCurrency(compra.totalIva)}
                 </span>
               </div>
+              {compra.montoPercepcionIva > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    Perc. IVA ({compra.alicuotaPercepcionIva}%):
+                  </span>
+                  <span className="font-medium">
+                    {formatCurrency(compra.montoPercepcionIva)}
+                  </span>
+                </div>
+              )}
               {compra.montoIngresosBrutos > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">

@@ -332,6 +332,11 @@ export interface Compra {
   totalIva: number;
   alicuotaIngresosBrutos: number;
   montoIngresosBrutos: number;
+  // subtotal es el neto ya descontado; montoDescuento es lo que se desconto.
+  descuento: number;
+  montoDescuento: number;
+  alicuotaPercepcionIva: number;
+  montoPercepcionIva: number;
   total: number;
   estado: EstadoCompra;
   observaciones?: string;

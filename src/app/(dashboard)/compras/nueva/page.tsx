@@ -45,6 +45,9 @@ export default function NuevaCompraPage() {
   const [observaciones, setObservaciones] = useState("");
   // Percepcion de Ingresos Brutos que cobra el proveedor en su factura.
   const [alicuotaIngresosBrutos, setAlicuotaIngresosBrutos] = useState(0);
+  // Descuento general y percepcion de IVA (RG 5329) de la factura del proveedor.
+  const [descuento, setDescuento] = useState(0);
+  const [alicuotaPercepcionIva, setAlicuotaPercepcionIva] = useState(0);
 
   const {
     options: proveedores,
@@ -184,23 +187,32 @@ export default function NuevaCompraPage() {
     );
   };
 
+  // Mismas cuentas que hace el backend al guardar.
   const totals = useMemo(() => {
-    const subtotal = items.reduce((acc, i) => acc + i.subtotal, 0);
-    const totalIva = items.reduce((acc, i) => acc + i.montoIva, 0);
-    const total = items.reduce((acc, i) => acc + i.total, 0);
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const netoItems = r2(items.reduce((acc, i) => acc + i.subtotal, 0));
+    const ivaItems = items.reduce((acc, i) => acc + i.montoIva, 0);
 
-    const neto = Math.round(subtotal * 100) / 100;
-    // La percepcion se calcula sobre el neto y suma al total, igual que en ventas.
-    const montoIngresosBrutos =
-      Math.round(neto * (alicuotaIngresosBrutos / 100) * 100) / 100;
+    // El descuento general baja el neto y, en la misma proporcion, el IVA.
+    const factor = 1 - descuento / 100;
+    const montoDescuento = r2(netoItems - netoItems * factor);
+    const neto = r2(netoItems - montoDescuento);
+    const totalIva = r2(ivaItems * factor);
+
+    // Las percepciones van sobre el neto ya descontado y suman al total.
+    const montoPercepcionIva = r2(neto * (alicuotaPercepcionIva / 100));
+    const montoIngresosBrutos = r2(neto * (alicuotaIngresosBrutos / 100));
 
     return {
+      netoItems,
+      montoDescuento,
       subtotal: neto,
-      totalIva: Math.round(totalIva * 100) / 100,
+      totalIva,
+      montoPercepcionIva,
       montoIngresosBrutos,
-      total: Math.round((total + montoIngresosBrutos) * 100) / 100,
+      total: r2(neto + totalIva + montoPercepcionIva + montoIngresosBrutos),
     };
-  }, [items, alicuotaIngresosBrutos]);
+  }, [items, alicuotaIngresosBrutos, descuento, alicuotaPercepcionIva]);
 
   const handleSave = async () => {
     if (!proveedorId) {
@@ -226,6 +238,8 @@ export default function NuevaCompraPage() {
         proveedorId,
         observaciones: observaciones || undefined,
         alicuotaIngresosBrutos,
+        descuento,
+        alicuotaPercepcionIva,
       });
 
       for (const item of items) {
@@ -444,16 +458,76 @@ export default function NuevaCompraPage() {
 
       <Card>
         <CardContent className="pt-6">
-          <div className="flex justify-end">
-            <div className="w-64 space-y-2 text-right">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="compra-descuento">Descuento %</Label>
+                <Input
+                  id="compra-descuento"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={descuento}
+                  onChange={(e) => setDescuento(Number(e.target.value))}
+                  className="w-full sm:w-32"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Sobre el total de la factura.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="compra-percepcion-iva">Perc. IVA %</Label>
+                <Input
+                  id="compra-percepcion-iva"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={alicuotaPercepcionIva}
+                  onChange={(e) =>
+                    setAlicuotaPercepcionIva(Number(e.target.value))
+                  }
+                  className="w-full sm:w-32"
+                />
+                <p className="text-xs text-muted-foreground">RG 5329.</p>
+              </div>
+            </div>
+            <div className="w-full space-y-2 text-right sm:w-72">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
-                <span className="font-medium">{formatCurrency(totals.subtotal)}</span>
+                <span className="font-medium">{formatCurrency(totals.netoItems)}</span>
               </div>
+              {totals.montoDescuento > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Descuento ({descuento}%):
+                    </span>
+                    <span className="font-medium text-green-600">
+                      -{formatCurrency(totals.montoDescuento)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Neto:</span>
+                    <span className="font-medium">{formatCurrency(totals.subtotal)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total IVA:</span>
                 <span className="font-medium">{formatCurrency(totals.totalIva)}</span>
               </div>
+              {totals.montoPercepcionIva > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    Perc. IVA ({alicuotaPercepcionIva}%):
+                  </span>
+                  <span className="font-medium">
+                    {formatCurrency(totals.montoPercepcionIva)}
+                  </span>
+                </div>
+              )}
               {totals.montoIngresosBrutos > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
