@@ -191,6 +191,11 @@ export interface Venta {
   diasCredito?: number;
   fechaVencimiento?: string;
   observaciones?: string;
+  ubicacionLatitud?: string | null;
+  ubicacionLongitud?: string | null;
+  ubicacionPrecision?: number | null;
+  ubicacionFecha?: string | null;
+  ubicacionError?: string | null;
   createdAt: string;
   updatedAt: string;
   items?: VentaItem[];

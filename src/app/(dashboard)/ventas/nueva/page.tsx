@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
 import { Cliente, MetodoPago, Producto, ListaPrecio } from "@/types";
 import { formatCurrency, formatListaPrecio, formatMetodoPago } from "@/lib/formatters";
 import { aplicarDescuento, calcularLineaVenta } from "@/lib/iva-calculator";
 import { useRemoteOptions } from "@/hooks/use-remote-options";
+import { obtenerUbicacion, Ubicacion } from "@/lib/ubicacion";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -246,6 +247,13 @@ export default function NuevaVentaPage() {
     alicuotaIngresosBrutos,
   ]);
 
+  // La ubicacion se pide al abrir la pantalla: el permiso aparece de entrada y
+  // al guardar la lectura ya esta lista, sin demorar la venta.
+  const ubicacionRef = useRef<Promise<Ubicacion> | null>(null);
+  useEffect(() => {
+    ubicacionRef.current = obtenerUbicacion();
+  }, []);
+
   const handleSave = async () => {
     if (!clienteId) {
       toast({ title: "Error", description: "Debe seleccionar un cliente", variant: "destructive" });
@@ -262,6 +270,12 @@ export default function NuevaVentaPage() {
 
     setIsSaving(true);
     try {
+      let ubicacion = await (ubicacionRef.current ?? obtenerUbicacion());
+      // Si la lectura del inicio fallo (por ejemplo, el permiso se acepto
+      // tarde), se reintenta una vez con un corte corto.
+      if ("error" in ubicacion && ubicacion.error !== "NO_SOPORTADA") {
+        ubicacion = await obtenerUbicacion(3000);
+      }
       const venta = await post<{ id: string }>("/ventas", {
         clienteId,
         listaPrecio,
@@ -273,6 +287,7 @@ export default function NuevaVentaPage() {
         pagos,
         diasCredito: pagos.some(p => p.metodoPago === MetodoPago.CUENTA_CORRIENTE) ? diasCredito : undefined,
         observaciones: observaciones || undefined,
+        ubicacion,
       });
 
       for (const item of items) {

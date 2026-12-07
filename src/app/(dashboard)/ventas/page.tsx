@@ -41,7 +41,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Download, Eye, Loader2, Plus, Trash2 } from "lucide-react";
+import { Download, Eye, Loader2, MapPin, MapPinOff, Plus, Trash2 } from "lucide-react";
+import { MOTIVO_SIN_UBICACION } from "@/lib/ubicacion";
 import { AxiosError } from "axios";
 import { downloadFile } from "@/lib/download";
 
@@ -202,8 +203,32 @@ export default function VentasPage() {
       id: "vendedor",
       header: "Vendedor",
       cell: ({ row }) => {
-        const v = row.original.vendedor;
-        return v ? `${v.firstName} ${v.lastName}` : "-";
+        const venta = row.original;
+        const v = venta.vendedor;
+        const nombre = v ? `${v.firstName} ${v.lastName}` : "-";
+        // Pin con enlace al mapa si la venta tiene ubicacion; tachado si se
+        // intento y el equipo no la dio. Las ventas viejas no muestran nada.
+        const tieneUbicacion = venta.ubicacionLatitud != null && venta.ubicacionLongitud != null;
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            {nombre}
+            {tieneUbicacion ? (
+              <a
+                href={`https://www.google.com/maps?q=${Number(venta.ubicacionLatitud)},${Number(venta.ubicacionLongitud)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Ver ubicación de la venta"
+                className="text-primary"
+              >
+                <MapPin className="h-4 w-4" />
+              </a>
+            ) : venta.ubicacionError ? (
+              <span title={MOTIVO_SIN_UBICACION[venta.ubicacionError] ?? "Sin ubicación"}>
+                <MapPinOff className="h-4 w-4 text-muted-foreground" />
+              </span>
+            ) : null}
+          </span>
+        );
       },
     },
     {

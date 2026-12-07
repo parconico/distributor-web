@@ -57,6 +57,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { RoleGate } from "@/components/shared/role-gate";
+import { UbicacionVenta } from "@/components/shared/ubicacion-venta";
+import { obtenerUbicacion } from "@/lib/ubicacion";
 import { ExternalLink, Loader2, Trash2, Download, Pencil, X, Save, Printer } from "lucide-react";
 import Link from "next/link";
 import { AxiosError } from "axios";
@@ -297,7 +299,9 @@ export default function VentaDetailPage() {
     if (!venta) return;
     try {
       setIsActioning(true);
-      await post(`/ventas/${venta.id}/confirmar`);
+      // La ubicacion nunca frena la confirmacion: si falla, se manda el motivo.
+      const ubicacion = await obtenerUbicacion();
+      await post(`/ventas/${venta.id}/confirmar`, { ubicacion });
       toast({ title: "Venta confirmada" });
       await fetchVenta();
     } catch (error) {
@@ -575,6 +579,13 @@ export default function VentaDetailPage() {
                     {formatListaPrecio(venta.listaPrecio)}
                   </p>
                 </div>
+                <UbicacionVenta
+                  latitud={venta.ubicacionLatitud}
+                  longitud={venta.ubicacionLongitud}
+                  precision={venta.ubicacionPrecision}
+                  fecha={venta.ubicacionFecha}
+                  error={venta.ubicacionError}
+                />
               </div>
 
               <div className="border-t pt-4 space-y-4">
@@ -743,6 +754,13 @@ export default function VentaDetailPage() {
                   {formatListaPrecio(venta.listaPrecio)}
                 </p>
               </div>
+              <UbicacionVenta
+                latitud={venta.ubicacionLatitud}
+                longitud={venta.ubicacionLongitud}
+                precision={venta.ubicacionPrecision}
+                fecha={venta.ubicacionFecha}
+                error={venta.ubicacionError}
+              />
               <div>
                 <p className="text-sm text-muted-foreground">Tipo de Venta</p>
                 <p className="font-medium">{venta.tipoVenta === "EN_BLANCO" ? "En blanco (fiscal)" : "En negro (ticket)"}</p>
