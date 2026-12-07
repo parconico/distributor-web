@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { DataTable } from "@/components/tables/data-table";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -223,27 +224,7 @@ export default function UsuariosPage() {
             {total} usuario(s)
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-2 sm:justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-              >
-                Anterior
-              </Button>
-              <div className="text-xs text-muted-foreground sm:text-sm">
-                Pág. {page}/{totalPages}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-              >
-                Siguiente
-              </Button>
-            </div>
+            <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
           )}
         </div>
       )}

@@ -6,6 +6,7 @@ import { Familia, ListaPrecio, PrecioProducto } from "@/types";
 import { formatCurrency, formatListaPrecio } from "@/lib/formatters";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -462,29 +463,7 @@ export default function PreciosPage() {
                   {(page - 1) * PAGE_SIZE + 1}-
                   {Math.min(page * PAGE_SIZE, total)}
                 </div>
-                <div className="flex items-center justify-between gap-2 sm:justify-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page <= 1}
-                  >
-                    Anterior
-                  </Button>
-                  <div className="text-xs text-muted-foreground sm:text-sm">
-                    Pág. {page}/{totalPages}
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setPage((p) => Math.min(totalPages, p + 1))
-                    }
-                    disabled={page >= totalPages}
-                  >
-                    Siguiente
-                  </Button>
-                </div>
+                <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
               </div>
             )}
           </TabsContent>

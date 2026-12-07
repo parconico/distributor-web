@@ -6,6 +6,7 @@ import { Familia, Subfamilia } from "@/types";
 import { toast } from "@/hooks/use-toast";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -527,27 +528,7 @@ export default function FamiliasPage() {
             {total} familia(s) &middot; mostrando {(page - 1) * pageSize + 1}-
             {Math.min(page * pageSize, total)}
           </div>
-          <div className="flex items-center justify-between gap-2 sm:justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page <= 1}
-            >
-              Anterior
-            </Button>
-            <div className="text-xs text-muted-foreground sm:text-sm">
-              Pág. {page}/{totalPages}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page >= totalPages}
-            >
-              Siguiente
-            </Button>
-          </div>
+          <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       )}
     </div>

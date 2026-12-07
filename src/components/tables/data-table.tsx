@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
 
 interface DataTableProps<TData, TValue> {
@@ -120,27 +120,11 @@ export function DataTable<TData, TValue>({
           <div className="text-sm text-muted-foreground">
             {table.getFilteredRowModel().rows.length} resultado(s)
           </div>
-          <div className="flex items-center justify-between gap-2 sm:justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              Anterior
-            </Button>
-            <div className="text-xs sm:text-sm text-muted-foreground">
-              Pág. {table.getState().pagination.pageIndex + 1}/{table.getPageCount()}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              Siguiente
-            </Button>
-          </div>
+          <Pager
+            page={table.getState().pagination.pageIndex + 1}
+            totalPages={table.getPageCount()}
+            onPageChange={(p) => table.setPageIndex(p - 1)}
+          />
         </div>
       )}
     </div>
