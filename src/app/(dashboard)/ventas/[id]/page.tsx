@@ -138,14 +138,6 @@ export default function VentaDetailPage() {
   const isConfirmed = venta?.estado === EstadoVenta.CONFIRMADA;
   const canEdit = isDraft || isConfirmed;
 
-  const getPrecioForLista = (producto: Producto): number => {
-    if (!venta) return 0;
-    const precio = producto.precios?.find(
-      (p) => p.listaPrecio === venta.listaPrecio
-    );
-    return precio?.precioNeto ?? 0;
-  };
-
 
   const startEditing = () => {
     if (!venta) return;
@@ -255,7 +247,6 @@ export default function VentaDetailPage() {
       await post(`/ventas/${venta.id}/items`, {
         productoId: producto.id,
         cantidad,
-        precioUnitario: getPrecioForLista(producto),
       });
       toast({ title: "Producto agregado" });
       setSelectedProductoId("");
